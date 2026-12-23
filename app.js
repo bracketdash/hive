@@ -41,6 +41,11 @@ const current = (minnie) => {
 /** What's on the page: the game, or the hive being edited. */
 const shown = (minnie) => (minnie.editing ? { state: H.stateFor(minnie.editing.state.p, minnie.editing.state.e), player: minnie.editing.player } : current(minnie));
 
+/** Is the board being edited still the way it was? Then Done just goes back to the game, even one that's over. */
+const asItWas = (minnie) => JSON.stringify(minnie.editing.state) === JSON.stringify(current(minnie).state);
+/** Is this one of the steps already played? MinnieMax asks for its moves to count how often a position has come up, so it needs all of them. */
+const isPast = (minnie, state) => minnie.history.some((step, i) => step.state === state && i < minnie.history.length - 1);
+
 const nameOf = (i) => `${COLORS[H.ownerOf(i)]} ${H.NAMES[H.typeOf(i)]}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -103,8 +108,8 @@ const place = (el, { x, y }, lift = 0) => { el.style.left = `${x}px`; el.style.t
 const css = ({ k, x, y }) => `translate(${x}px, ${y}px) scale(${k})`;
 
 function render(minnie) {
-  const { state, player } = shown(minnie), editing = !!minnie.editing, over = !editing && H.isOver(state);
-  const aiTurn = minnie.isAiTurn(); // MinnieMax is choosing its own move
+  const { state, player } = shown(minnie), editing = !!minnie.editing, drawn = !editing && minnie.isDrawByRepetition(); // the same position came up a third time
+  const over = !editing && (H.isOver(state) || drawn), aiTurn = minnie.isAiTurn(); // MinnieMax is choosing its own move
   const live = !editing && !over && !aiTurn, { height, top } = H.boardOf(state);
   const moves = live ? H.allMoves(state, player) : [], mustPass = live && moves[0] === H.PASS;
   const best = live && scores && scores[0].move !== H.PASS ? scores[0].move : -1;
@@ -144,7 +149,7 @@ function render(minnie) {
     if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
   }
 
-  const won = over && state.w !== "d" ? (state.w === "w" ? 1 : 2) : 0;
+  const won = over && !drawn && state.w !== "d" ? (state.w === "w" ? 1 : 2) : 0;
   bugs.forEach((el, i) => {
     const at = state.p[i];
     el.hidden = at < 0;
@@ -184,15 +189,16 @@ function render(minnie) {
   hiveEl.classList.toggle("editing", editing);
 
   statusEl.classList.toggle("is-over", over);
-  if (over) statusEl.textContent = won ? `${COLORS[won]} wins!` : "A draw";
+  if (drawn) statusEl.textContent = "A draw: the same position came up three times.";
+  else if (over) statusEl.textContent = won ? `${COLORS[won]} wins!` : "A draw";
   else statusEl.innerHTML = `<span class="ps-dot ${player === 1 ? "dot-white" : "dot-black"}"></span>${COLORS[player]} to move`;
-  hintEl.textContent = hintText(minnie, state, player, { over, aiTurn, mustPass, targets });
+  hintEl.textContent = hintText(minnie, state, player, { over, drawn, aiTurn, mustPass, targets });
   passEl.hidden = !mustPass;
   undoEl.disabled = !minnie.canUndo();
   turnEl.textContent = `${COLORS[H.other(player)]}'s turn instead`;
   turnEl.disabled = aiTurn || over;
   editEl.textContent = editing ? "Done" : "Edit board";
-  editEl.disabled = editing ? !!H.problemWith(state) : aiTurn;
+  editEl.disabled = editing ? !asItWas(minnie) && !!H.problemWith(state) : aiTurn;
   editEl.classList.toggle("ps-btn--primary", editing);
   clearEl.hidden = !editing;
   extrasEl.querySelectorAll("input").forEach((el) => { el.checked = state.e.includes(el.dataset.e); el.disabled = editing; });
@@ -207,14 +213,15 @@ function fit(points) {
   viewEl.style.transform = css(view);
 }
 
-function hintText(minnie, state, player, { over, aiTurn, mustPass, targets }) {
+function hintText(minnie, state, player, { over, drawn, aiTurn, mustPass, targets }) {
   if (minnie.editing) {
-    const wrong = H.problemWith(state);
+    const wrong = !asItWas(minnie) && H.problemWith(state);
     if (wrong === "split") return "The hive is in two parts. Join them up to finish.";
     if (wrong === "under") return "Only a Beetle or a Mosquito can be on top of another piece.";
     if (picked >= 0) return `Tap where the ${nameOf(picked)} goes. On top of another piece is fine for a Beetle.`;
     return "Tap a piece in either hand, then where it goes. Tap a piece in the hive to take it out.";
   }
+  if (drawn) return "Undo a move, edit the board or start a new game.";
   if (over) return state.w === "d" ? "Both queens are surrounded." : `${COLORS[state.w === "w" ? 2 : 1]}'s queen is surrounded.`;
   if (aiTurn) return `MinnieMax is choosing ${COLORS[player]}'s move…`;
   if (mustPass) return `${COLORS[player]} can't put in or move a piece, so it's a pass.`;
@@ -224,7 +231,7 @@ function hintText(minnie, state, player, { over, aiTurn, mustPass, targets }) {
   const what = state.p[i] < 0 ? `put in ${/^[AEIOU]/.test(kind) ? "an" : H.typeOf(i) === "Q" ? "the" : "a"} ${kind}` : `move ${whose} ringed ${kind}`;
   // MinnieMax isn't shown every move, so a win further off than this one is only likely.
   const { outcome, moves } = MinnieMax.readScore(scores[0], H.WIN), mine = Math.ceil(moves / 2);
-  if (outcome === "win") return mine === 1 ? `Best move: ${what}. That wins!` : `Best move: ${what}. ${COLORS[player]} should win in ${mine} moves.`;
+  if (outcome === "win") return moves === 1 ? `Best move: ${what}. That wins!` : `Best move: ${what}. ${COLORS[player]} should win ${mine === 1 ? "from here" : `in ${mine} moves`}.`;
   if (outcome === "lose") return `Best try: ${what}. ${COLORS[H.other(player)]} should win from here.`;
   return `Best move, looking ${plural(depth, "move")} ahead: ${what}.`;
 }
@@ -332,7 +339,7 @@ function changed(minnie) {
 /* ---------- moves and tools ---------- */
 
 function play(minnie, move) {
-  if (minnie.editing || minnie.isAiTurn()) return false;
+  if (minnie.editing || minnie.isAiTurn() || minnie.isDrawByRepetition()) return false;
   const { state, player } = current(minnie);
   if (!H.isLegal(state, player, move)) return false;
   const next = H.getNextState(state, player, move);
@@ -361,9 +368,9 @@ function tapSpace(minnie, s) {
 /** Keep the edited hive as a new step, so Undo brings back the old one. */
 function stopEditing(minnie) {
   const { p, e } = minnie.editing.state;
-  if (H.problemWith({ p })) return;
-  if (p.join() === current(minnie).state.p.join()) minnie.cancelEditing(); // left alone: keep which piece moved last
-  else minnie.stopEditing(H.stateFor(p, e));
+  const { state, player } = current(minnie);
+  if (asItWas(minnie) && (H.isOver(state) || player === minnie.editing.player)) minnie.cancelEditing(); // left alone: keep which piece moved last
+  else if (!H.problemWith({ p })) minnie.stopEditing(H.stateFor(p, e));
 }
 
 build();
@@ -373,7 +380,7 @@ new MinnieMax({
   localStorageKey: STORAGE_KEY,
   forceHighlight: "This helper is for finding good moves. It isn't a replacement for Hive, so the best move always shows. To play without it, get the real game.",
   initialState: H.initialState(),
-  getMoves: ({ state, player }) => H.getMoves(state, player),
+  getMoves: ({ minnie, state, player }) => (isPast(minnie, state) ? H.allMoves : H.getMoves)(state, player),
   getNextState: ({ state, player, move }) => H.getNextState(state, player, move),
   getStateScore: ({ state, player, movesRemaining }) => H.getStateScore(state, player, movesRemaining),
   isGameOver: ({ state }) => H.isOver(state),
@@ -397,7 +404,8 @@ new MinnieMax({
     addEventListener("resize", () => fit([...where.values()]));
     passEl.addEventListener("click", () => play(minnie, H.PASS));
     undoEl.addEventListener("click", () => minnie.undo());
-    turnEl.addEventListener("click", () => minnie.switchTurn());
+    // The piece that moved last is only held still for the side whose turn comes next.
+    turnEl.addEventListener("click", () => (minnie.editing ? minnie.switchTurn() : minnie.switchTurn({ ...current(minnie).state, last: -1 })));
     editEl.addEventListener("click", stopMoving);
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
     clearEl.addEventListener("click", () => {

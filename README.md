@@ -19,7 +19,7 @@ A few things to know:
 
 - The queen can't be a player's first piece, which is the tournament rule. The rules in the box allow it.
 - The piece that moved last can't be moved by a Pillbug, and can't move on the next turn if a Pillbug moved it.
-- At tournaments, the same position three times is a draw. The helper doesn't call it: that's up to you.
+- The same position three times is a draw, as it is at tournaments.
 - After Edit board it doesn't know which piece moved last, so with a Pillbug in play it may suggest moving one that can't move yet.
 
 ## Built with

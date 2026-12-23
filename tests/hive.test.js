@@ -135,6 +135,14 @@ section("Saves and hives set by hand", () => {
   eq("no last move after an edit", H.lastMove([{ state: a, player: 1 }, { state: b, player: 2 }]), null);
 });
 
+section("Four pieces down and no queen, by hand", () => {
+  const p = H.initialState().p.slice(), spots = [...p.keys()].filter((i) => i > 0 && i < 6);
+  let state = H.initialState(), player = 1;
+  while (state.p.slice(1, p.length / 2).filter((at) => at >= 0).length < 3) ({ state, player } = H.getNextState(state, player, H.allMoves(state, player).find((m) => state.p[m >> 10] < 0 && H.typeOf(m >> 10) !== "Q")));
+  const extra = spots.find((i) => state.p[i] < 0), at = H.placesFor(state, 1)[0], four = H.stateFor(state.p.map((x, i) => (i === extra ? at : x)), state.e);
+  check("it has to be the queen", H.allMoves(four, 1).every((m) => m >> 10 === 0));
+});
+
 /* ---------- MinnieMax on its own: the app's search, with no page ---------- */
 const MinnieMax = require("minnie-max");
 const timer = global.setTimeout;

@@ -241,7 +241,7 @@
     }
     if (kinds.has("Q")) {
       if (placed === 0) kinds.delete("Q");
-      if (placed === 3) return [kinds.get("Q")];
+      if (placed >= 3) return [kinds.get("Q")];
     }
     return [...kinds.values()];
   }
