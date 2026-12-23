@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hive Helper</title>
+    <meta name="description" content="Play Hive for two, or follow a real game, and see the best move for your bugs: MinnieMax looks ahead to find it, or plays either side." />
+    <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
+    <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
+    <meta name="theme-color" content="#28343f" />
+  </head>
+  <body>
+    <main class="ps-app">
+      <header class="ps-header">
+        <a class="ps-home egg" href="https://bracketdash.github.io/hatchlings/" aria-label="All Hatchlings" title="All Hatchlings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.8c4.4 0 7.8 6.3 7.8 11.6a7.8 7.8 0 0 1-15.6 0C4.2 8.1 7.6 1.8 12 1.8z" /><path d="M4.4 11.8l3.4 2.7 2.7-3.3 3 3.3 2.7-3.3 3.4 2.6" /></svg>
+        </a>
+        <h1>Hive Helper</h1>
+        <div class="ps-header__tools">
+          <ps-help>
+            <h2>How to play Hive</h2>
+            <p>Surround the other side's Queen Bee: fill all six spaces around her, with pieces of either color, before they surround yours.</p>
+            <h3>How a turn works</h3>
+            <p>There's no board. White goes first. On your turn, put in a new piece or move one that's in play.</p>
+            <ul>
+              <li><b>A new piece</b> goes beside your own color, not touching the other's. (Your first piece is the exception.) Your queen goes in on your second, third or fourth turn.</li>
+              <li><b>Moving</b> starts once your queen is in. The pieces must always stay in one group, even while one is moving, and a piece can't slide through a gap that's too narrow for it.</li>
+            </ul>
+            <p>If you can't do either, you pass.</p>
+            <h3>The pieces</h3>
+            <ul>
+              <li><b>Queen Bee:</b> one space.</li>
+              <li><b>Ant:</b> as far as it likes around the outside.</li>
+              <li><b>Spider:</b> exactly three spaces around the outside.</li>
+              <li><b>Grasshopper:</b> jumps in a straight line over pieces, to the first empty space.</li>
+              <li><b>Beetle:</b> one space, and it can climb on top of other pieces. What's under it can't move.</li>
+            </ul>
+            <h3>The extra pieces</h3>
+            <ul>
+              <li><b>Mosquito:</b> moves like any piece it touches.</li>
+              <li><b>Ladybug:</b> two spaces over the top of the hive, then one down.</li>
+              <li><b>Pillbug:</b> one space. Or it moves a piece beside it, of either color, over itself to another empty space beside it. The piece that moved last can't be moved this way, and can't move on the next turn.</li>
+            </ul>
+            <h3>Tips</h3>
+            <ul>
+              <li>Pin the other side's pieces: put one of yours at the end of a line and what it leans on can't move.</li>
+              <li>Ants are the strongest. Don't leave yours stuck.</li>
+              <li>A beetle on top of the queen keeps her from getting away.</li>
+            </ul>
+          </ps-help>
+          <ps-theme-toggle></ps-theme-toggle>
+        </div>
+      </header>
+      <div class="ps-container ps-panes">
+        <div class="ps-pane">
+          <div class="turn-line">
+            <p class="ps-turn" id="status" aria-live="polite"></p>
+            <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+          </div>
+          <div class="hand" id="hand2" role="group" aria-label="Black's pieces to put in"></div>
+          <div class="hive" id="hive" role="group" aria-label="The hive">
+            <div class="view" id="view"></div>
+          </div>
+          <div class="hand" id="hand1" role="group" aria-label="White's pieces to put in"></div>
+          <p class="ps-hint ps-hint--board" id="hint"></p>
+        </div>
+        <div class="ps-pane ps-pane--middle">
+          <div class="ps-options" id="extras">
+            <label>Mosquito <span class="ps-switch"><input type="checkbox" data-e="m" /></span></label>
+            <label>Ladybug <span class="ps-switch"><input type="checkbox" data-e="l" /></span></label>
+            <label>Pillbug <span class="ps-switch"><input type="checkbox" data-e="p" /></span></label>
+          </div>
+          <div class="ps-row">
+            <button type="button" class="ps-btn--primary" id="pass" hidden>Pass</button>
+            <button type="button" id="switch-turn"></button>
+            <button type="button" id="edit">Edit board</button>
+            <button type="button" id="clear" hidden>Clear board</button>
+          </div>
+          <div class="minniemax"></div>
+        </div>
+      </div>
+      <div class="ps-container app-foot">
+        <section class="built-with" aria-labelledby="built-with">
+          <h2 id="built-with">Built with</h2>
+          <div class="plugs">
+            <a class="plug" href="https://bracketdash.github.io/playset/">
+              <img src="https://bracketdash.github.io/hatchlings/images/playset.svg" alt="" width="56" height="56" loading="lazy" />
+              <span><b>Playset</b> The UI kit this helper wears: phone-first controls, light and dark, and a help window, from one stylesheet.</span>
+            </a>
+            <a class="plug" href="https://bracketdash.github.io/minnie-max/">
+              <img src="https://bracketdash.github.io/hatchlings/images/minniemax.webp" alt="" width="56" height="56" loading="lazy" />
+              <span><b>MinnieMax</b> The look-ahead engine behind this helper: it suggests the best move, or plays either side.</span>
+            </a>
+          </div>
+        </section>
+        <footer class="ps-footer">
+          <p>This is open source. <a href="https://github.com/bracketdash/hive">See it on GitHub</a></p>
+        </footer>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max-controls.js"></script>
+    <script src="hive.js"></script>
+    <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

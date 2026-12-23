@@ -1,0 +1,12 @@
+{
+  "name": "hive",
+  "private": true,
+  "description": "Play Hive for two, or follow a real game, and see the best move for your bugs: MinnieMax looks ahead to find it, or plays either side.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playset": "^1.3.0",
+    "minnie-max": "^7.1.0"
+  }
+}
