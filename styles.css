@@ -81,7 +81,7 @@
 .bug > b {
   background: var(--ps-accent);
   border-radius: 8px;
-  color: var(--ps-on-accent, #fff);
+  color: var(--ps-accent-text);
   font: 700 10px/1 var(--ps-font);
   padding: 2px 4px;
   position: absolute;
