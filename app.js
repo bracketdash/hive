@@ -378,7 +378,7 @@ build();
 new MinnieMax({
   el: document.querySelector(".minniemax"),
   localStorageKey: STORAGE_KEY,
-  forceHighlight: "This helper is for finding good moves. It isn't a replacement for Hive, so the best move always shows. To play without it, get the real game.",
+  forceHighlight: "This trainer is for finding good moves. It isn't a replacement for Hive, so the best move always shows. To play without it, get the real game.",
   initialState: H.initialState(),
   getMoves: ({ minnie, state, player }) => (isPast(minnie, state) ? H.allMoves : H.getMoves)(state, player),
   getNextState: ({ state, player, move }) => H.getNextState(state, player, move),

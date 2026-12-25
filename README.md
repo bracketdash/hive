@@ -1,4 +1,4 @@
-# Hive Helper
+# Hive Trainer
 
 1. Go here: https://bracketdash.github.io/hive/
 2. Playing with the Mosquito, Ladybug or Pillbug? Switch them on. That starts a new game, and undo brings the old one back.
