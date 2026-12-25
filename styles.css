@@ -170,3 +170,8 @@
     display: none;
   }
 }
+
+/* On a wide screen the hive shrinks to fit the window, so that the line under it is on the screen too. */
+@media (min-width: 960px) {
+  .hive { height: clamp(220px, calc(100dvh / var(--ps-zoom) - 270px), 340px); }
+}
